@@ -146,16 +146,25 @@ def tokenize_chat_prompt_response(
                 {"role": "assistant", "content": response_text},
             ]
         )
+        template_kwargs = dict(
+            tokenize=True,
+            add_special_tokens=False,
+            padding=False,
+            truncation=False,
+            return_assistant_tokens_mask=True,
+            return_dict=True,
+        )
         try:
-            tokens = base_tokenizer.apply_chat_template(
-                messages,
-                tokenize=True,
-                add_special_tokens=False,
-                padding=False,
-                truncation=False,
-                return_assistant_tokens_mask=True,
-                return_dict=True,
-            )
+            try:
+                tokens = base_tokenizer.apply_chat_template(
+                    messages,
+                    enable_thinking=False,
+                    **template_kwargs,
+                )
+            except TypeError as exc:
+                if "enable_thinking" not in str(exc):
+                    raise
+                tokens = base_tokenizer.apply_chat_template(messages, **template_kwargs)
             input_ids = list(tokens["input_ids"])
             labels = [
                 token_id if mask else -100

@@ -259,10 +259,40 @@ class CanonicalCorpusSampleStore(Sequence[dict[str, Any]]):
                 raise ValueError(
                     f"{self.manifest_path}: probe/session join mismatch at {probe_index}"
                 )
-            if self.require_references and not str(probe.get("reference", "")).strip():
-                raise ValueError(
-                    f"{self.manifest_path}: probe {probe.get('probe_id', probe_index)} "
-                    "is missing reference required by fixed-trajectory training"
+            if self.require_references:
+                if not str(probe.get("reference", "")).strip():
+                    raise ValueError(
+                        f"{self.manifest_path}: probe {probe.get('probe_id', probe_index)} "
+                        "is missing reference required by fixed-trajectory training"
+                    )
+                from rpmem.training.corpus.reference_contract import (
+                    assert_valid_probe_reference,
+                )
+
+                event_ids = []
+                raw_events = session.get("events_json")
+                if isinstance(raw_events, str) and raw_events.strip():
+                    try:
+                        parsed_events = json.loads(raw_events)
+                    except json.JSONDecodeError:
+                        parsed_events = None
+                    if isinstance(parsed_events, list):
+                        event_ids = [
+                            str(event.get("id", "")).strip()
+                            for event in parsed_events
+                            if isinstance(event, dict)
+                            and str(event.get("id", "")).strip()
+                        ]
+                assert_valid_probe_reference(
+                    {
+                        "id": probe.get("probe_id", probe_index),
+                        "prompt": probe.get("prompt", ""),
+                        "reference": probe.get("reference", ""),
+                        "answerable": probe.get("answerable", True),
+                        "evidence_event_ids": probe.get("evidence_event_ids", []),
+                    },
+                    event_ids=event_ids,
+                    session_id=str(session.get("session_id", "")),
                 )
             selected_probes.append(probe)
 

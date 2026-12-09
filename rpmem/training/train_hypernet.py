@@ -439,7 +439,16 @@ def parse_args(argv=None):
         "logging_steps",
         "gradient_accumulation_steps",
     ):
-        if getattr(args, name) <= 0:
+        value = getattr(args, name)
+        if value <= 0:
+            # Allow max_steps=0 for checkpoint-only quality eval (Final validation).
+            if (
+                name == "max_steps"
+                and value == 0
+                and args.from_checkpoint
+                and args.quality_eval_sessions
+            ):
+                continue
             raise ValueError(f"{name} must be positive")
     if args.warmup_steps < 0:
         raise ValueError("warmup_steps must be non-negative")
@@ -942,6 +951,17 @@ def main(argv=None, *, opcd_backend_factory=None):
         "Indexed %d training samples without materializing the rows",
         len(train_samples),
     )
+    if args.objective != "opcd":
+        from rpmem.training.corpus.reference_contract import (
+            preflight_training_references,
+        )
+
+        # Fail loud before teacher-cache alignment can silently drift.
+        preflight_training_references(train_samples)
+        logger.info(
+            "Natural-language reference preflight passed for %d train samples",
+            len(train_samples),
+        )
 
     train_dataset = HypernetDataset(
         train_samples,

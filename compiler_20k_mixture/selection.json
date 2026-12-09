@@ -1,0 +1,39 @@
+{
+  "n": 20000,
+  "method": "train-split source session shares, prefix within each source",
+  "full_train_sessions": 664128,
+  "sessions_by_source": {
+    "ultrachat-200k-enriched-v1": 5609,
+    "taskmaster2-enriched-v1": 515,
+    "schema-guided-dialog-enriched-v1": 501,
+    "toucan-sft-enriched-v1": 2831,
+    "swe-zero-openhands-filtered-enriched-v1": 943,
+    "controlled-agent-synthetic-v1": 9601
+  },
+  "sessions_by_domain": {
+    "conversation": 5609,
+    "tool": 3847,
+    "coding": 943,
+    "synthetic": 9601
+  },
+  "tokens_by_domain": {
+    "conversation": 5810483,
+    "tool": 3764805,
+    "coding": 2575793,
+    "synthetic": 3269229
+  },
+  "token_share_by_domain": {
+    "conversation": 0.3768071459004391,
+    "tool": 0.24414586995981274,
+    "coding": 0.16703898948853818,
+    "synthetic": 0.21200799465121
+  },
+  "session_share_by_domain": {
+    "conversation": 0.28045,
+    "tool": 0.19235,
+    "coding": 0.04715,
+    "synthetic": 0.48005
+  },
+  "n_actual": 20000,
+  "note": "train.jsonl cleaned; dropped unterminated final line if any; n_actual may be < selection.n"
+}

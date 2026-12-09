@@ -11,12 +11,16 @@ TRAIN_IMAGE="${TRAIN_IMAGE:-hub.szaic.com/sjtu/sjtu_shenliping-sunwenjie-strateg
 GPUS=4
 CPUS="${CPUS:-48}"
 MEM="${MEM:-400G}"
-JOB_NAME="${JOB_NAME:-rpmem_kv_20k_4npu_accum4}"
+JOB_NAME="${JOB_NAME:-rpmem_kv_20k_4npu}"
 
-CONFIG="${CONFIG:-$RPMEM_ROOT/configs/compiler/qwen3_8b_npu_20k_4npu_accum4.yaml}"
+CONFIG="${CONFIG:-$RPMEM_ROOT/configs/compiler/qwen3_8b_npu_20k_4npu.yaml}"
 TRAIN_DATA="${TRAIN_DATA:-$RPMEM_ROOT/data/rpmem/compiler_20k/train.jsonl}"
 TEACHER_ROOT="${TEACHER_ROOT:-$RPMEM_ROOT/outputs/teacher_kvcache_20k}"
-OUTPUT_DIR="${OUTPUT_DIR:-$RPMEM_ROOT/outputs/compiler_qwen3_8b_npu_20k_4npu_accum4}"
+OUTPUT_DIR="${OUTPUT_DIR:-$RPMEM_ROOT/outputs/compiler_qwen3_8b_npu_20k_4npu}"
+LOG_NAME="${LOG_NAME:-compiler_train_4npu_20k.log}"
+NAN_PROBE="${NAN_PROBE:-0}"
+NAN_PROBE_START_STEP="${NAN_PROBE_START_STEP:-0}"
+EXPLICIT_ENCODER_CROSS_ATTN="${RPMEM_PERCEIVER_EXPLICIT_ENCODER_CROSS_ATTN:-1}"
 
 LOG_DIR="${LOG_DIR:-$RPMEM_ROOT/logs/vc}"
 mkdir -p "$LOG_DIR"
@@ -29,6 +33,10 @@ export CONFIG='${CONFIG}'
 export TRAIN_DATA='${TRAIN_DATA}'
 export TEACHER_ROOT='${TEACHER_ROOT}'
 export OUTPUT_DIR='${OUTPUT_DIR}'
+export LOG_NAME='${LOG_NAME}'
+export NAN_PROBE='${NAN_PROBE}'
+export NAN_PROBE_START_STEP='${NAN_PROBE_START_STEP}'
+export RPMEM_PERCEIVER_EXPLICIT_ENCODER_CROSS_ATTN='${EXPLICIT_ENCODER_CROSS_ATTN}'
 unset ASCEND_RT_VISIBLE_DEVICES
 unset PYTHON
 bash scripts/run_compiler_train_4npu_20k.sh
@@ -37,6 +45,7 @@ EOF
 
 echo "=== RPMem 4-NPU 20k accum4 submit ==="
 echo "JOB=$JOB_NAME GPUS=$GPUS CONFIG=$CONFIG OUT=$OUTPUT_DIR DRY_RUN=$DRY_RUN"
+echo "NAN_PROBE=$NAN_PROBE START=$NAN_PROBE_START_STEP EXPLICIT_ATTN=$EXPLICIT_ENCODER_CROSS_ATTN"
 
 if [[ "$DRY_RUN" == "1" ]]; then
   echo "DRY_RUN=1 — not submitting"

@@ -302,9 +302,19 @@ def validate_session(
                 f"session {session.session_id}: unanswerable probe {probe.id} "
                 "must not cite evidence events"
             )
-        if require_references and not probe.reference:
-            raise ValueError(
-                f"session {session.session_id}: probe {probe.id} requires a reference"
+        if require_references:
+            if not probe.reference:
+                raise ValueError(
+                    f"session {session.session_id}: probe {probe.id} requires a reference"
+                )
+            from rpmem.training.corpus.reference_contract import (
+                assert_valid_probe_reference,
+            )
+
+            assert_valid_probe_reference(
+                probe,
+                event_ids=event_ids,
+                session_id=session.session_id,
             )
 
 

@@ -45,7 +45,9 @@ export HCCL_EXEC_TIMEOUT="${HCCL_EXEC_TIMEOUT:-1800}"
 export ASCEND_LAUNCH_BLOCKING="${ASCEND_LAUNCH_BLOCKING:-0}"
 
 _USER_SITE="$("$PYTHON" -c 'import site; print(site.getusersitepackages())' 2>/dev/null || true)"
-export PYTHONPATH="${_USER_SITE:+${_USER_SITE}:}${RPMEM_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+# Prefer the repo checkout over any editable/user-site install so teacher and
+# train always share the same tokenization code.
+export PYTHONPATH="${RPMEM_ROOT}${_USER_SITE:+:${_USER_SITE}}${PYTHONPATH:+:${PYTHONPATH}}"
 
 cd "$RPMEM_ROOT"
 echo "RPMEM_ROOT=$RPMEM_ROOT"

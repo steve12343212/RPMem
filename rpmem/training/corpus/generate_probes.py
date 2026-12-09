@@ -17,6 +17,10 @@ from pathlib import Path
 from typing import Any
 
 from rpmem.training.corpus.build import _expand_paths, _iter_rows
+from rpmem.training.corpus.reference_contract import (
+    REFERENCE_RETRY_FEEDBACK,
+    validate_probe_reference,
+)
 from rpmem.training.corpus.schema import (
     CanonicalSession,
     render_session,
@@ -25,7 +29,7 @@ from rpmem.training.corpus.schema import (
 from rpmem.training.corpus.shards import write_json_atomic
 
 
-GENERATION_POLICY = "grounded_compact_v3"
+GENERATION_POLICY = "grounded_compact_v4_nl_reference"
 
 
 SYSTEM_PROMPT = """Create concise grounded probes for one agent session.
@@ -34,9 +38,36 @@ in the event stream. Copy evidence event IDs exactly from the event headers;
 never invent an ID and never use `session` as an ID. An answerable probe needs
 one or more valid evidence IDs. An unanswerable probe must use an empty evidence
 list. Keep prompts and references concise. Do not emit markdown, memory atoms,
-or hidden reasoning. Use this compact schema, where each `p` item is
+or hidden reasoning.
+
+The reference field must contain a concise natural-language answer
+to the prompt, grounded in the cited event content.
+
+Do not put event IDs, evidence lists, placeholders, or references
+such as "see e1" in the reference field instead of an answer.
+
+Put evidence event IDs only in evidence_event_ids.
+Answer in the same language as the question.
+
+For an unanswerable question, provide a short natural-language
+statement that the context does not contain the requested information,
+set answerable to 0, and use an empty evidence list.
+
+Use this compact schema, where each `p` item is
 [prompt, probe_type, answerable_as_1_or_0, reference, evidence_event_ids]:
-{"p":[["...","fact_recall",1,"...",["e0"]]]}"""
+
+Event:
+[User Message | id=e1]
+I prefer unsweetened latte.
+
+Correct output:
+{"p":[["What drink does the user prefer?","fact_recall",1,"The user prefers unsweetened latte.",["e1"]]]}
+
+Invalid reference examples:
+"e1"
+"See e1"
+"..."
+"""
 
 
 _TRAILING_JSON_COMMA = re.compile(r",\s*([}\]])")
@@ -267,6 +298,11 @@ def merge_generated_payload(
                     "evidence_event_ids": probe_evidence if answerable else [],
                 }
             )
+        ref_violation = validate_probe_reference(probe, event_ids=event_ids)
+        if ref_violation is not None:
+            if tolerate_invalid_items:
+                continue
+            raise ValueError(ref_violation.message(session_id=session.session_id))
         signature = (
             str(probe.get("prompt", "")).casefold(),
             str(probe.get("reference", "")).casefold(),
@@ -567,6 +603,7 @@ def build_generation_prompt(
         repair = (
             f"Repair attempt {attempt}: the previous output was invalid or incomplete. "
             "Use shorter strings and strictly valid compact JSON. "
+            f"{REFERENCE_RETRY_FEEDBACK} "
         )
     existing_block = ""
     if session.probes:
